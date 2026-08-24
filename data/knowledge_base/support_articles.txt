@@ -1,0 +1,11 @@
+HTTP 429 ERROR
+An HTTP 429 error means Too Many Requests. It usually occurs when a client exceeds the API rate limit. Users should reduce request frequency, implement exponential backoff, or check their API usage limits.
+
+LOGIN PROBLEMS
+If a user cannot log in, first verify that the email address is correct. The user should reset their password if necessary. Multiple failed login attempts may temporarily lock the account.
+
+BILLING PROBLEMS
+If a payment fails, users should verify that their payment method is valid and has sufficient funds. They should also check whether their card supports online and international transactions.
+
+API AUTHENTICATION
+HTTP 401 usually means that authentication credentials are missing or invalid. Users should verify their API key and ensure that it has not expired or been revoked.
