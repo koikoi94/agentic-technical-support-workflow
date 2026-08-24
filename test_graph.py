@@ -10,6 +10,22 @@ result = graph.invoke(
     }
 )
 
-print(result)
+answer = result["final_answer"]
+
+
+print(f"Issue: {answer['issue']}\n")
+
+print(f"Likely cause: {answer['likely_cause']}\n")
+
+print("Recommended actions:")
+for index, action in enumerate(answer["recommended_actions"], start=1):
+    print(f"{index}. {action}")
+
+print(f"\nConfidence: {answer['confidence']}")
+
+print(
+    f"Escalation needed: "
+    f"{'Yes' if answer['escalation_needed'] else 'No'}"
+)
 
 client.close()
