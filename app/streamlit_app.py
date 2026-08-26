@@ -11,53 +11,35 @@ st.set_page_config(
 
 st.title("AI Technical Support Agent")
 
-st.write(
-    "Describe your technical issue below. "
-    "You can include multiple issues in the same message."
+st.caption(
+    "Agentic support workflow powered by LangGraph, "
+    "Qdrant retrieval, structured outputs, and confidence-based routing."
 )
 
 
-user_query = st.text_area(
-    "How can we help you?",
-    placeholder=(
-        "Example: I cannot log in to my account."
-    ),
-    height=120,
-)
+if "messages" not in st.session_state:
+    st.session_state.messages = []
 
 
-if st.button("Ask Support Agent", type="primary"):
+def display_results(results):
 
-    if not user_query.strip():
-        st.warning("Please enter a support question.")
-
+    if len(results) == 1:
+        st.success("1 issue detected")
     else:
+        st.success(f"{len(results)} issues detected")
 
-        with st.spinner("Analyzing your issue..."):
-            results = process_support_request(user_query)
+    for index, result in enumerate(results, start=1):
 
-        st.divider()
+        answer = result["final_answer"]
 
-        # Show how many issues were detected
-        if len(results) == 1:
-            st.write("**1 issue detected**")
-        else:
-            st.write(f"**{len(results)} issues detected**")
+        with st.container(border=True):
 
-        # Display every issue separately
-        for index, result in enumerate(results, start=1):
+            st.subheader(f"Issue {index}: {answer['issue']}")
 
-            answer = result["final_answer"]
-
-            st.header(f"Issue {index}")
-
-            #st.subheader("Issue")
-            st.write(answer["issue"])
-
-            st.subheader("Likely cause")
+            st.markdown("Likely cause:")
             st.write(answer["likely_cause"])
 
-            st.subheader("Recommended actions")
+            st.markdown("Recommended actions:")
 
             for action_index, action in enumerate(
                 answer["recommended_actions"],
@@ -65,16 +47,93 @@ if st.button("Ask Support Agent", type="primary"):
             ):
                 st.write(f"{action_index}. {action}")
 
-            st.subheader("Confidence")
-            st.write(f"{answer['confidence']:.0%}")
+            st.markdown("Confidence:")
 
-            st.subheader("Escalation")
+            confidence = answer["confidence"]
+
+            st.progress(confidence)
+            st.write(f"{confidence:.0%}")
+
+            st.markdown("Escalation status")
 
             if answer["escalation_needed"]:
                 st.warning("Human support recommended")
             else:
                 st.success("No escalation required")
 
-            # Separator between multiple issues
-            if index < len(results):
-                st.divider()
+
+for message in st.session_state.messages:
+
+    if message["role"] == "user":
+        with st.chat_message("user"):
+            st.write(message["content"])
+
+    else:
+        with st.chat_message("assistant"):
+            display_results(message["results"])
+
+
+user_query = st.chat_input(
+    "Describe your issue or ask a follow-up question..."
+)
+
+
+if user_query:
+
+    with st.chat_message("user"):
+        st.write(user_query)
+
+    conversation_history = []
+
+    for message in st.session_state.messages:
+
+        if message["role"] == "user":
+            conversation_history.append(
+                {
+                    "role": "user",
+                    "content": message["content"],
+                }
+            )
+
+        else:
+
+            for result in message["results"]:
+
+                answer = result["final_answer"]
+
+                conversation_history.append(
+                    {
+                        "role": "assistant",
+                        "content": (
+                            f"Issue: {answer['issue']}. "
+                            f"Likely cause: {answer['likely_cause']}. "
+                            f"Recommended actions: "
+                            f"{'; '.join(answer['recommended_actions'])}"
+                        ),
+                    }
+                )
+
+    st.session_state.messages.append(
+        {
+            "role": "user",
+            "content": user_query,
+        }
+    )
+
+    with st.chat_message("assistant"):
+
+        with st.spinner("Analyzing your request..."):
+
+            results = process_support_request(
+                user_query=user_query,
+                conversation_history=conversation_history,
+            )
+
+        display_results(results)
+
+    st.session_state.messages.append(
+        {
+            "role": "assistant",
+            "results": results,
+        }
+    )
